@@ -1,0 +1,117 @@
+import type { Recap, RecapMedia, Tone } from "./types";
+
+function media(
+  id: string,
+  tone: Tone,
+  emoji: string,
+  alt: string,
+  kind: "image" | "video" = "image",
+): RecapMedia {
+  return { id, kind, alt, placeholder: { tone, emoji } };
+}
+
+export const MOCK_RECAPS: Recap[] = [
+  {
+    id: "music-2026-aoi",
+    title: "今年は夜のドライブ音楽ばかり聴いていた",
+    appName: "Music Wrapped",
+    category: "music",
+    year: 2026,
+    description:
+      "年間再生 52,310 分。トップアーティストは去年と入れ替わって、深夜帯の再生が急増していました。",
+    author: { name: "あおい", emoji: "🌙" },
+    media: [
+      media("m1", "pink", "🎧", "年間の総再生時間"),
+      media("m2", "lavender", "🌙", "深夜帯の再生ランキング"),
+      media("m3", "pink", "🎤", "トップアーティスト", "video"),
+    ],
+    likes: 128,
+    createdAt: "2026-12-01",
+  },
+  {
+    id: "fitness-2026-ren",
+    title: "走行距離 1,024km、フルマラソン完走",
+    appName: "Run Year",
+    category: "fitness",
+    year: 2026,
+    description: "春に始めたランニングが習慣に。ベストタイムは 4:12:08 でした。",
+    author: { name: "れん", emoji: "🏃" },
+    media: [
+      media("f1", "teal", "🏃", "年間の走行距離"),
+      media("f2", "teal", "🏅", "フルマラソンの記録", "video"),
+    ],
+    likes: 96,
+    createdAt: "2026-12-02",
+  },
+  {
+    id: "reading-2026-mio",
+    title: "読了 47 冊。ミステリーの年でした",
+    appName: "Book Log",
+    category: "reading",
+    year: 2026,
+    description: "ジャンル別ではミステリーが 40%。年末は積読を減らすのが目標です。",
+    author: { name: "みお", emoji: "📚" },
+    media: [
+      media("r1", "lavender", "📚", "読了冊数"),
+      media("r2", "lavender", "🔍", "ジャンル別の割合"),
+    ],
+    likes: 74,
+    createdAt: "2026-12-02",
+  },
+  {
+    id: "game-2026-kai",
+    title: "プレイ時間 612 時間、トロフィー 38 個",
+    appName: "Play Recap",
+    category: "game",
+    year: 2026,
+    description: "一番遊んだのはオープンワールド系。フレンドと協力プレイした時間が過去最高でした。",
+    author: { name: "かい", emoji: "🎮" },
+    media: [
+      media("g1", "blue", "🎮", "年間プレイ時間"),
+      media("g2", "blue", "🏆", "獲得トロフィー"),
+      media("g3", "blue", "🕹️", "協力プレイのハイライト", "video"),
+    ],
+    likes: 152,
+    createdAt: "2026-11-30",
+  },
+  {
+    id: "travel-2026-sora",
+    title: "今年訪れた 9 つの街",
+    appName: "TaviNikkiy",
+    category: "travel",
+    year: 2026,
+    description: "イタリア、バリ、ノルウェー、ハワイ。写真 1,280 枚と思い出をまとめました。",
+    author: { name: "そら", emoji: "🌏" },
+    media: [
+      media("t1", "lime", "🗺️", "訪れた街のマップ"),
+      media("t2", "lime", "📷", "ベストショット"),
+      media("t3", "lime", "🏝️", "旅の動画ダイジェスト", "video"),
+    ],
+    likes: 210,
+    createdAt: "2026-12-03",
+  },
+  {
+    id: "other-2026-hina",
+    title: "家計簿アプリが教えてくれた、今年の使い道",
+    appName: "Money Review",
+    category: "other",
+    year: 2026,
+    description: "食費は据え置き、推し活が前年比 2 倍。来年は貯金を増やします。",
+    author: { name: "ひな", emoji: "💰" },
+    media: [media("o1", "orange", "💰", "支出の内訳")],
+    likes: 41,
+    createdAt: "2026-11-29",
+  },
+  {
+    id: "music-2026-yuta",
+    title: "ジャンルは 87 種類、新しい出会いの年",
+    appName: "Music Wrapped",
+    category: "music",
+    year: 2026,
+    description: "聴いたジャンル数が去年の 2 倍に。フェスで出会った曲がトップ 5 に入りました。",
+    author: { name: "ゆうた", emoji: "🎸" },
+    media: [media("m4", "pink", "🎸", "ジャンル数"), media("m5", "pink", "🎪", "フェスの思い出")],
+    likes: 63,
+    createdAt: "2026-11-28",
+  },
+];
