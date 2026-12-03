@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 export function ShareButton({ title }: { title: string }) {
   const [copied, setCopied] = useState(false);
@@ -22,13 +23,9 @@ export function ShareButton({ title }: { title: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={share}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-text transition-all duration-200 ease-out hover:bg-primary-dark active:scale-95 active:bg-primary-darker"
-      >
+      <Button onClick={share}>
         {copied ? "✓ リンクをコピーしました" : "🔗 この Recap を共有"}
-      </button>
+      </Button>
       <output className="sr-only">{copied ? "リンクをコピーしました" : ""}</output>
     </>
   );

@@ -1,6 +1,8 @@
 export type MediaKind = "image" | "video";
 
-export type CategoryId = "music" | "fitness" | "reading" | "game" | "travel" | "other";
+export const CATEGORY_IDS = ["music", "fitness", "reading", "game", "travel", "other"] as const;
+
+export type CategoryId = (typeof CATEGORY_IDS)[number];
 
 export type Tone = "lime" | "pink" | "teal" | "lavender" | "blue" | "orange";
 

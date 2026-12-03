@@ -1,0 +1,372 @@
+openapi: 3.1.0
+info:
+  title: RecapShare API
+  version: 0.1.0
+  description: |
+    1年のRecap共有サイト (RecapShare) の API 仕様。
+    `app/api/**/route.go` (Go Route Handler) で実装する。
+
+    現状の main では画面が `lib/api.ts` のモック (`lib/mock-data.ts`) を呼んでいるだけで、
+    `GET /api` 以外は未実装。本仕様は `lib/types.ts` / `lib/api.ts` / `lib/validations/*` /
+    `lib/categories.ts` から導出した **実装予定の API 契約**。
+
+    メディア (画像・動画) は Go を経由せず、署名付き URL でブラウザから Cloudflare R2 へ直接アップロードする。
+servers:
+  - url: http://localhost:3000
+    description: next dev
+tags:
+  - name: Recaps
+    description: Recap 投稿の取得・登録
+  - name: Uploads
+    description: メディアのアップロード用署名付き URL
+  - name: Health
+    description: 疎通確認
+paths:
+  /api:
+    get:
+      tags: [Health]
+      operationId: getApiRoot
+      summary: 疎通確認 (実装済み)
+      description: "`app/api/route.go`。プレーンテキストを返す。"
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Hello ! Next.js API Route from Go ."
+  /api/recaps:
+    get:
+      tags: [Recaps]
+      operationId: listRecaps
+      summary: Recap 一覧を取得する
+      description: |
+        `lib/api.ts` の `listRecaps()` に対応。並びは作成日時の降順。
+        カテゴリ絞り込み (`filterByCategory`) は現状クライアント側で行っているため、`category` は任意。
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: 指定したカテゴリの Recap のみ返す。未指定なら全件。
+          schema:
+            $ref: "#/components/schemas/CategoryId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Recap"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags: [Recaps]
+      operationId: createRecap
+      summary: Recap を投稿する
+      description: |
+        `lib/api.ts` の `createRecap()` に対応。事前に `POST /api/uploads` で取得した署名付き URL へ
+        メディアをアップロードし、その `key` をここで渡す。
+        サーバー側でもフォームと同じ検証 (`lib/validations/recap.ts`, `media.ts`) を行う。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecapRequest"
+      responses:
+        "201":
+          description: 作成された
+          headers:
+            Location:
+              description: 作成した Recap の URL (`/api/recaps/{id}`)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id:
+                    type: string
+                    example: music-2026-aoi
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/recaps/{id}:
+    get:
+      tags: [Recaps]
+      operationId: getRecap
+      summary: Recap を1件取得する
+      description: |
+        `lib/api.ts` の `getRecap(id)` に対応。「関連 Recap」(同カテゴリ最大3件, `pickRelated`) は
+        一覧から画面側で算出するため、このレスポンスには含めない。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: music-2026-aoi
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recap"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/uploads:
+    post:
+      tags: [Uploads]
+      operationId: createUploadUrls
+      summary: メディア用の署名付きアップロード URL を発行する
+      description: |
+        ファイルごとに R2 の署名付き PUT URL を返す。クライアントは返された `uploadUrl` へ
+        ファイル本体を `PUT` する (Go はファイル本体を中継しない)。
+        形式・サイズ・件数の上限は `lib/validations/media.ts` の `MEDIA_LIMITS` と同じ。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUploadUrlsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateUploadUrlsResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  schemas:
+    CategoryId:
+      type: string
+      description: "`lib/types.ts` の `CATEGORY_IDS`。表示名は `lib/categories.ts`。"
+      enum: [music, fitness, reading, game, travel, other]
+      x-enum-descriptions:
+        music: 音楽
+        fitness: フィットネス
+        reading: 読書
+        game: ゲーム
+        travel: 旅行
+        other: その他
+    MediaKind:
+      type: string
+      enum: [image, video]
+    Author:
+      type: object
+      required: [name, emoji]
+      properties:
+        name:
+          type: string
+          example: あおい
+        emoji:
+          type: string
+          example: 🌙
+    Media:
+      type: object
+      required: [id, kind, alt]
+      description: |
+        `lib/types.ts` の `RecapMedia`。`placeholder` はモック用の表現でありAPI契約には含めない
+        (`src` が無い場合のフォールバックは画面側で行う)。
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: "#/components/schemas/MediaKind"
+        src:
+          type: string
+          format: uri
+          description: R2 上のメディアの公開 URL
+        poster:
+          type: string
+          format: uri
+          description: 動画のサムネイル URL (kind=video のとき)
+        alt:
+          type: string
+    Recap:
+      type: object
+      required: [id, title, appName, category, year, description, author, media, likes, createdAt]
+      properties:
+        id:
+          type: string
+          example: music-2026-aoi
+        title:
+          type: string
+          maxLength: 60
+          example: 今年は夜のドライブ音楽ばかり聴いていた
+        appName:
+          type: string
+          maxLength: 40
+          description: Recap を生成したアプリ名
+          example: Music Wrapped
+        category:
+          $ref: "#/components/schemas/CategoryId"
+        year:
+          type: integer
+          example: 2026
+        description:
+          type: string
+          maxLength: 300
+        author:
+          $ref: "#/components/schemas/Author"
+        media:
+          type: array
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/Media"
+        likes:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date
+          description: 作成日 (現状のモックは `YYYY-MM-DD`)
+          example: "2026-12-01"
+    CreateRecapRequest:
+      type: object
+      required: [title, appName, category, media]
+      description: |
+        `NewRecapInput` から `files: File[]` を `media` (アップロード済みキー) に置き換えたもの。
+        `title` / `appName` は前後の空白を除去してから 1 文字以上を検証する (`recapFormSchema`)。
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 60
+        appName:
+          type: string
+          minLength: 1
+          maxLength: 40
+        category:
+          $ref: "#/components/schemas/CategoryId"
+        description:
+          type: string
+          maxLength: 300
+          default: ""
+        media:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: object
+            required: [key, kind, alt]
+            properties:
+              key:
+                type: string
+                description: "`POST /api/uploads` が返した R2 オブジェクトキー"
+              kind:
+                $ref: "#/components/schemas/MediaKind"
+              alt:
+                type: string
+    CreateUploadUrlsRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: object
+            required: [name, contentType, size]
+            properties:
+              name:
+                type: string
+                example: recap.png
+              contentType:
+                type: string
+                description: "`image/*` または `video/*` のみ"
+                example: image/png
+              size:
+                type: integer
+                description: バイト数。画像は 10MB、動画は 200MB まで。
+                minimum: 1
+    CreateUploadUrlsResponse:
+      type: object
+      required: [uploads]
+      properties:
+        uploads:
+          type: array
+          description: リクエストの `files` と同じ順序
+          items:
+            type: object
+            required: [key, uploadUrl, method, headers, expiresAt]
+            properties:
+              key:
+                type: string
+                example: recaps/2026/3f2a9c.png
+              uploadUrl:
+                type: string
+                format: uri
+              method:
+                type: string
+                enum: [PUT]
+              headers:
+                type: object
+                description: PUT 時に付与する必須ヘッダー (例 `Content-Type`)
+                additionalProperties:
+                  type: string
+              expiresAt:
+                type: string
+                format: date-time
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [validation_error, not_found, internal_error]
+        message:
+          type: string
+          description: ユーザー表示可能な日本語メッセージ (`lib/messages.ts` と同じ文言)
+        details:
+          type: array
+          description: 項目ごとの検証エラー (`validation_error` のとき)
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+                example: title
+              message:
+                type: string
+                example: タイトルを入力してください。
+  responses:
+    ValidationError:
+      description: 入力値が不正
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: 指定した Recap が存在しない
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InternalError:
+      description: サーバーエラー
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

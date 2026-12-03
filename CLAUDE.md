@@ -12,6 +12,16 @@
 - `pnpm dev` / `pnpm build` / `pnpm start`
 - `pnpm lint` (`pnpm lint:fix`)
 - `pnpm format` / `pnpm format:check`
+- `pnpm test` (Vitest。`__tests__/` に `lib/` と対応するパスで置く)
+
+## フロントエンド構成
+
+ルールは `.claude/.claude/rules/frontend.md` / `screen-implementation.md`。
+
+- `app/**/page.tsx` と `_componets/` は部品を組み合わせるだけ。Tailwind クラスは書かない
+- `components/ui` (プリミティブ, cva) / `components/common` (汎用) / `components/features/<domain>` (ドメイン固有)
+- 判定・変換は `lib/`、バリデーションは `lib/validations/` (Zod)、文言は `lib/messages.ts`
+- データ取得・投稿は `lib/api.ts` に集約 (現在はモック。Go Route Handler と接続予定)
 
 ## Next.js
 

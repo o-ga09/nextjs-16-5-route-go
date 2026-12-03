@@ -9,5 +9,5 @@
     "builtin": true,
     "browser": true
   },
-  "ignorePatterns": [".next/**", "out/**", "build/**", "next-env.d.ts"]
+  "ignorePatterns": [".next/**", ".claude/**", "out/**", "build/**", "next-env.d.ts"]
 }
